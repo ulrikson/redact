@@ -1,0 +1,45 @@
+{
+  "name": "bb-plugin-redact",
+  "version": "0.1.0",
+  "description": "Local proxy that redacts PII and secrets from what AI coding agents send to their model, and restores them in the reply.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ulrikson/redact.git"
+  },
+  "keywords": [
+    "pii-redaction",
+    "secret-redaction",
+    "data-masking",
+    "llm-proxy",
+    "ai-privacy",
+    "ai-security",
+    "coding-agent"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=24",
+    "bb": ">=0.46",
+    "bbPluginSdk": ">=0.6.15"
+  },
+  "bb": {
+    "name": "Redact",
+    "description": "Masks names, addresses and secrets before an agent's request leaves the computer, and puts them back in the reply.",
+    "branding": {
+      "icon": "Lock"
+    },
+    "server": "./src/server.ts"
+  },
+  "bin": {
+    "redact": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.15",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "private": true
+}

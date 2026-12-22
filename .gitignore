@@ -1,0 +1,7 @@
+node_modules/
+dist/
+tmp/
+.env*
+# Your own list and key: private
+list.json*
+key*
