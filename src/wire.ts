@@ -11,7 +11,9 @@ const isObj = (node: Json | undefined): node is Obj => typeof node === 'object' 
 // Ids, names and labels the provider checks for an exact form. They hold nothing private
 const FIXED = new Set(['id', 'type', 'role', 'model', 'name', 'tool_name', 'tool_use_id', 'tool_call_id', 'call_id', 'signature', 'encrypted_content', 'thoughtSignature', 'encrypted_index', 'media_type', 'user_id', 'cache_control']);
 // A tool's schema, and what a tool gets or gives back
-const PLACES: Record<string, Place> = { input_schema: 'schema', schema: 'schema', parameters: 'schema', parametersJsonSchema: 'schema', input: 'input', arguments: 'input', args: 'input', response: 'input' };
+const PLACES: Record<string, Place> = { input_schema: 'schema', schema: 'schema', parameters: 'schema', parametersJsonSchema: 'schema', input: 'input', arguments: 'input', args: 'input', response: 'input', result: 'input', variables: 'input', attributes: 'input',
+  // TypeSafe: what a question is about, the questions by name, and the answers by the same names
+  state: 'input', questions: 'input', answers: 'input' };
 // Signed by the provider, or a picture. The model wrote its thinking from masked text, so it holds tokens only. Thinking from before masking was on stays as it was
 const SEALED = new Set(['thinking', 'redacted_thinking', 'base64']);
 
@@ -40,7 +42,9 @@ function walk(node: Json, change: Change, place: Place = 'message', name?: strin
     Object.entries(node).map(([key, value]) => {
       if (FIXED.has(key) || key === 'inlineData') return [key, value];
       if (key === 'arguments' && typeof value === 'string') return [key, walkQuoted(value, change)];
-      return [key, walk(value, change, Object.hasOwn(PLACES, key) ? PLACES[key] : 'message', key)];
+      // OpenAI's Responses format calls the chat itself `input`. A tool's input sits beside a type, the chat does not
+      const chat = key === 'input' && node.type === undefined;
+      return [key, walk(value, change, !chat && Object.hasOwn(PLACES, key) ? PLACES[key] : 'message', key)];
     }),
   );
 }

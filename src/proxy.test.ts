@@ -124,6 +124,64 @@ test('a Gemini request is masked, and its streamed reply comes back whole', asyn
   assert.equal(text(parts.slice(call)), 'b <');
 });
 
+test("an OpenAI Responses request is masked, its sealed thinking is left alone, and its reply comes back whole", async () => {
+  const { seen, post } = await setup((got) => {
+    const token = tokenIn(got);
+    return { type: 'application/json', body: JSON.stringify({ output: [
+      { type: 'message', content: [{ type: 'output_text', text: `Hi ${token}` }] },
+      { type: 'function_call', call_id: 'c', name: 'write', arguments: JSON.stringify({ who: token }) },
+    ] }) };
+  });
+  // The provider refuses a chat when one letter of these has changed
+  const sealed = { type: 'reasoning', id: 'Anna Bell', summary: [], encrypted_content: 'x/Anna Bell/x' };
+  const reply = await post({
+    instructions: 'User: Anna Bell',
+    input: [
+      { role: 'user', content: 'I am Anna Bell' },
+      { role: 'user', content: [{ type: 'input_text', text: 'Anna Bell' }] },
+      sealed,
+      { type: 'function_call', call_id: 'Anna Bell', name: 'write', arguments: '{"name":"Anna Bell","Anna Bell":1}' },
+      { type: 'function_call_output', call_id: 'Anna Bell', output: 'by anna bell' },
+    ],
+  });
+  const got = JSON.parse(seen[0].body);
+  assert.deepEqual(got.input[2], sealed);
+  assert.equal(got.input[3].call_id, 'Anna Bell');
+  assert.equal(got.input[4].call_id, 'Anna Bell');
+  got.input.splice(2, 1);
+  for (const item of got.input) delete item.call_id;
+  assert.doesNotMatch(JSON.stringify(got), /anna|bell/i);
+  const { output } = await reply.json();
+  assert.equal(output[0].content[0].text, 'Hi Anna Bell');
+  assert.deepEqual(JSON.parse(output[1].arguments), { who: 'Anna Bell' });
+});
+
+test('an OpenAI Responses request with plain text as its input is masked', async () => {
+  const { seen, post } = await setup(() => ({ type: 'application/json', body: '{}' }));
+  await post({ input: 'I am Anna Bell' });
+  assert.doesNotMatch(seen[0].body, /Anna/);
+});
+
+test("a tool's result and a prompt's own fields are masked in OpenAI's Responses format, also under a name", async () => {
+  const { seen, post } = await setup(() => ({ type: 'application/json', body: '{}' }));
+  await post({
+    prompt: { id: 'p', variables: { name: 'Anna Bell' } },
+    input: [
+      { type: 'function_result', name: 'f', call_id: 'c', result: { name: 'Anna Bell', id: 'Anna Bell' } },
+      { type: 'file_search_call', id: 'fs', results: [{ text: 'x', attributes: { name: 'Anna Bell' } }] },
+    ],
+  });
+  assert.doesNotMatch(seen[0].body, /Anna/);
+});
+
+test('a TypeSafe question is masked in its field names too, and its answer comes back under the real name', async () => {
+  const { seen, post } = await setup((got) => ({ type: 'application/json', body: JSON.stringify({ model: 'm', answers: { [`cake for ${tokenIn(got)}`]: { type: 'choice', choice: 'Bakery', confidence: 0.9 } } }) }));
+  const reply = await post({ model: 'm', state: { sorted: { 'tea for Anna Bell': 'Drinks' } }, questions: { 'cake for Anna Bell': { type: 'choice', instructions: 'Where does "cake for Anna Bell" go?', criteria: { Bakery: null, Drinks: null } } } });
+  assert.doesNotMatch(seen[0].body, /Anna/);
+  assert.deepEqual(Object.values(JSON.parse(seen[0].body).questions as Record<string, { criteria: object }>)[0].criteria, { Bakery: null, Drinks: null });
+  assert.deepEqual(await reply.json(), { model: 'm', answers: { 'cake for Anna Bell': { type: 'choice', choice: 'Bakery', confidence: 0.9 } } });
+});
+
 test('a password in a tool call is found by the name beside it', async () => {
   const { seen, post } = await setup(() => ({ type: 'application/json', body: '{}' }));
   await post({ messages: [{ role: 'assistant', content: [{ type: 'tool_use', id: 't', name: 'f', input: { password: 'hunter2hunter2', api_key: 'abc123def456', tokens: ['zyx987wvu654'] } }] }] });

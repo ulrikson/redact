@@ -44,6 +44,26 @@ You need [Node.js](https://nodejs.org) 24 or later.
 
 For a shorter command, run `npm link` in the `redact` folder. Then `redact claude` works everywhere.
 
+## Use it from your own programs
+
+Redact can also run by itself, for a script or a server of yours that calls a model:
+
+```sh
+node redact/src/cli.ts serve
+```
+
+It listens on `http://127.0.0.1:48788` until you stop it. A process manager such as PM2 can keep it running. Use its address in place of the provider's:
+
+| Provider | Real address | Through Redact |
+|---|---|---|
+| Anthropic | `https://api.anthropic.com` | `http://127.0.0.1:48788/claude` |
+| OpenAI | `https://api.openai.com/v1` | `http://127.0.0.1:48788/openai/v1` |
+| Mistral | `https://api.mistral.ai/v1` | `http://127.0.0.1:48788/vibe/v1` |
+| Gemini | `https://generativelanguage.googleapis.com` | `http://127.0.0.1:48788/agy` |
+| TypeSafe | `https://api.typesafe.ai` | `http://127.0.0.1:48788/typesafe` |
+
+Your program keeps its own API key. When Redact is not running, the call fails and nothing is sent.
+
 ## What does Redact mask?
 
 | Kind | How it is found |
@@ -153,9 +173,12 @@ Redact lowers what you share. It does not guarantee that nothing private gets ou
 - Passwords under 8 characters, or without both a letter and a digit. Passwords with `(` or `[` that are not in quotes.
 - Secrets whose name is not right beside them, such as `name: DB_PASSWORD` with the value on the next line.
 - Images, PDFs and other attached files.
+- Labels: tool names, a tool's parameter names, ids, `metadata`, and the `name` beside a message. The provider checks their form.
 - What the model was thinking earlier in a chat that began without Redact.
 - What an agent sends through a tool, such as a web search it runs itself or a message it posts.
 - Any setup that ignores the address, such as Claude Code through Amazon Bedrock or Google Vertex AI, or Antigravity signed in with Google.
+
+What you send is masked, but a reply in OpenAI's Responses format can show a placeholder in two cases: when it is streamed, and when `previous_response_id` leaves the earlier chat with OpenAI.
 
 ## FAQ
 
@@ -165,7 +188,7 @@ Start the agent through Redact. Redact replaces the keys it recognises before th
 
 ### Can I add another agent?
 
-Yes, if it has a setting for the model's address and uses the message format of Anthropic, OpenAI chat completions or Gemini. Add it in `src/agents.ts`: where its requests go, and the setting to change.
+Yes, if it has a setting for the model's address and uses the message format of Anthropic, OpenAI or Gemini. Add it in `src/agents.ts`: where its requests go, and the setting to change.
 
 ### Does it work with a subscription, or only an API key?
 

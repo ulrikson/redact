@@ -30,5 +30,9 @@ export const AGENTS: Record<'claude' | 'vibe' | 'agy', Agent> = {
 export type AgentName = keyof typeof AGENTS;
 export const isAgent = (name: string): name is AgentName => Object.hasOwn(AGENTS, name);
 
-export const UPSTREAMS = Object.fromEntries(Object.entries(AGENTS).map(([name, { upstream }]) => [name, upstream]));
+/** For your own programs: they call http://127.0.0.1:48788/openai/v1/... in place of the real address */
+const PROVIDERS = { openai: 'https://api.openai.com', typesafe: 'https://api.typesafe.ai' };
+export const UPSTREAMS: Record<string, string> = { ...PROVIDERS, ...Object.fromEntries(Object.entries(AGENTS).map(([name, { upstream }]) => [name, upstream])) };
+// Fixed: a running agent, or a program of your own, keeps its address through a restart
+export const PORT = 48788;
 export const envFor = (name: AgentName, port: number) => AGENTS[name].env(`http://127.0.0.1:${port}/${name}`);

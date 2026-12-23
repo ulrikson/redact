@@ -1,12 +1,10 @@
 // The bb wrapper: runs the proxy inside bb and gives its address to each chat's agent
 import { setTimeout } from 'node:timers/promises';
 import type { BbPluginApi } from '@get-bb/plugin-sdk';
-import { AGENTS, envFor, UPSTREAMS, type AgentName } from './agents.ts';
+import { AGENTS, envFor, PORT, UPSTREAMS, type AgentName } from './agents.ts';
 import { readConfig } from './config.ts';
 import { createProxy, Restarting } from './proxy.ts';
 
-// Fixed: a running agent keeps its address through a reload
-const PORT = 48788;
 const PROVIDERS: Record<string, AgentName> = { 'claude-code': 'claude', 'acp-mistral-vibe': 'vibe', 'acp-antigravity': 'agy' };
 
 // Nothing here waits or reads at load: a plugin that fails to load hands out no address, and chats would go out in clear text
